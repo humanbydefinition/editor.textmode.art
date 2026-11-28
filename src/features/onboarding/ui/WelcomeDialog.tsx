@@ -48,6 +48,11 @@ export function WelcomeDialog({ onOpenChange }: WelcomeDialogProps) {
 		>
 			<DialogContent
 				showCloseButton={false}
+				onPointerDownOutside={(event) => {
+					if (event.target instanceof Element && event.target.closest('[data-analytics-consent-banner]')) {
+						event.preventDefault();
+					}
+				}}
 				className="sm:max-w-[480px] bg-zinc-950/98 backdrop-blur-2xl border-white/10 p-0 overflow-hidden"
 				overlayClassName="bg-black/90 backdrop-blur-lg"
 			>

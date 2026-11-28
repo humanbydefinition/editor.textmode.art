@@ -86,6 +86,7 @@ export function AnalyticsConsentBanner() {
 	// Escape the editor's activation cutout so consent stays above the runner prompt.
 	return createPortal(
 		<section
+			data-analytics-consent-banner
 			role="region"
 			aria-live="polite"
 			aria-labelledby="analytics-consent-title"
