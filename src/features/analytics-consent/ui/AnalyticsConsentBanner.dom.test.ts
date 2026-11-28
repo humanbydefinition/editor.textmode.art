@@ -9,6 +9,7 @@ import {
 	writeAnalyticsConsent,
 } from '../model/analytics-consent';
 import { AnalyticsConsentBanner } from './AnalyticsConsentBanner';
+import { WelcomeDialog } from '@/features/onboarding/ui/WelcomeDialog';
 
 const mountedRoots: Array<{ container: HTMLDivElement; root: Root }> = [];
 
@@ -82,16 +83,58 @@ describe('AnalyticsConsentBanner', () => {
 
 		expect(container.querySelector('[role="region"]')).toBeNull();
 	});
+
+	it.each(['Allow analytics', 'Reject analytics'])('keeps the welcome dialog open after choosing %s', (label) => {
+		vi.useFakeTimers();
+		const { container } = renderBanner(true);
+		act(() => vi.advanceTimersByTime(1));
+		const button = Array.from(container.querySelectorAll('button')).find(
+			(candidate) => candidate.textContent === label
+		)!;
+
+		act(() => {
+			button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+			button.click();
+			vi.advanceTimersByTime(220);
+		});
+
+		expect(container.querySelector('[role="region"]')).toBeNull();
+		expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+		expect(localStorage.getItem('textmode_welcome_dismissed')).toBeNull();
+	});
+
+	it('still dismisses the welcome dialog when clicking its backdrop', () => {
+		vi.useFakeTimers();
+		const { container } = renderBanner(true);
+		act(() => vi.advanceTimersByTime(1));
+		const overlay = container.querySelector('[data-slot="dialog-overlay"]')!;
+
+		act(() => {
+			overlay.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+			overlay.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+		});
+
+		expect(localStorage.getItem('textmode_welcome_dismissed')).not.toBeNull();
+	});
 });
 
-function renderBanner(): { container: HTMLElement; appContainer: HTMLDivElement } {
+function renderBanner(withWelcome = false): { container: HTMLElement; appContainer: HTMLDivElement } {
 	const container = document.createElement('div');
 	container.id = 'app-container';
 	document.body.append(container);
 	const root = createRoot(container);
 	mountedRoots.push({ container, root });
 
-	act(() => root.render(createElement(AnalyticsConsentBanner)));
+	act(() =>
+		root.render(
+			createElement(
+				'div',
+				null,
+				withWelcome && createElement(WelcomeDialog, {}),
+				createElement(AnalyticsConsentBanner)
+			)
+		)
+	);
 
 	return { container: document.body, appContainer: container };
 }
