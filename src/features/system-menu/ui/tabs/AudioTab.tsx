@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { CheckCircle2, Loader2, Mic2, RefreshCw, Volume2, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Loader2, Mic2, RefreshCw, Volume2, XCircle } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import { ScrollArea } from '@/shared/ui/scroll-area';
@@ -137,23 +137,29 @@ export function AudioTab({ audioInput, onEnable, onDisable, onRefreshDevices, on
 						</Tooltip>
 					</div>
 
-					<select
-						id="audio-input-device"
-						value={audioInput.selectedDeviceId || DEFAULT_INPUT_VALUE}
-						disabled={isRequesting}
-						onChange={(event) => {
-							const deviceId = event.target.value === DEFAULT_INPUT_VALUE ? '' : event.target.value;
-							void onSelectDevice(deviceId);
-						}}
-						className="h-9 w-full rounded-md border border-white/10 bg-zinc-950 px-3 text-sm text-zinc-100 outline-none transition-colors hover:border-white/20 focus:border-cyan-400/60 disabled:cursor-not-allowed disabled:opacity-50"
-					>
-						<option value={DEFAULT_INPUT_VALUE}>default input</option>
-						{audioInput.devices.map((device) => (
-							<option key={device.deviceId || device.label} value={device.deviceId}>
-								{device.label}
-							</option>
-						))}
-					</select>
+					<div className="relative">
+						<select
+							id="audio-input-device"
+							value={audioInput.selectedDeviceId || DEFAULT_INPUT_VALUE}
+							disabled={isRequesting}
+							onChange={(event) => {
+								const deviceId = event.target.value === DEFAULT_INPUT_VALUE ? '' : event.target.value;
+								void onSelectDevice(deviceId);
+							}}
+							className="peer h-9 w-full appearance-none rounded-md border border-white/10 bg-zinc-950 pl-3 pr-9 text-sm text-zinc-100 outline-none transition-colors hover:border-white/20 focus:border-cyan-400/60 disabled:cursor-not-allowed disabled:opacity-50"
+						>
+							<option value={DEFAULT_INPUT_VALUE}>default input</option>
+							{audioInput.devices.map((device) => (
+								<option key={device.deviceId || device.label} value={device.deviceId}>
+									{device.label}
+								</option>
+							))}
+						</select>
+						<ChevronDown
+							aria-hidden="true"
+							className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 peer-disabled:opacity-50"
+						/>
+					</div>
 				</section>
 
 				<section className="p-3 rounded-lg bg-zinc-900/30 border border-white/5 space-y-3">
