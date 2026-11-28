@@ -228,7 +228,10 @@ export function SystemMenu({
 				<div className="border-t border-white/5 bg-zinc-950/50 shrink-0">
 					<div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-[11px] text-zinc-500">
 						<span className="whitespace-nowrap">
-							<a href="https://textmode.art" className="transition-colors hover:text-zinc-300">
+							<a
+								href="https://textmode.art"
+								className="underline underline-offset-2 transition-colors hover:text-zinc-300"
+							>
 								textmode.art
 							</a>{' '}
 							(c) {currentYear}
