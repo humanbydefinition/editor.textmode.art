@@ -158,8 +158,8 @@ export function ColorPicker({
 					data-slot="color-picker-trigger"
 					onMouseDown={(event) => event.preventDefault()}
 					className={cn(
-						'inline-flex h-7 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-zinc-950/75 px-2 font-mono text-[11px] tabular-nums text-zinc-300 transition-colors outline-none',
-						'hover:border-white/20 hover:bg-zinc-900 hover:text-white focus-visible:ring-2 focus-visible:ring-ring/50',
+						'inline-flex h-7 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/[0.06] px-2 font-mono text-[11px] tabular-nums text-zinc-200 transition-colors outline-none',
+						'hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-ring/50',
 						'disabled:cursor-not-allowed disabled:opacity-50',
 						className
 					)}
@@ -179,22 +179,23 @@ export function ColorPicker({
 				}}
 			>
 				<div className="flex flex-col">
-					<div className="flex items-center justify-between gap-2 border-b border-white/5 px-3 py-2.5">
+					<div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5">
 						<span className="truncate text-xs font-medium lowercase text-zinc-100">{label}</span>
-						<span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-400">
+						<span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-300">
 							<ColorSwatch color={draft} size="xs" aria-hidden="true" />
 							{formatHexDisplay(draft, uppercase)}
 						</span>
 					</div>
 
 					<div className="flex flex-col gap-3 p-3">
-						<div className="code-controls-color-picker rounded-md border border-white/10 bg-zinc-900/60 p-1.5">
+						<div className="code-controls-color-picker rounded-md border border-white/10 bg-white/[0.04] p-1.5">
 							<HexColorPicker color={draft} onChange={previewValue} />
 						</div>
 
 						<div className="flex flex-col gap-1">
 							<Input
 								value={input}
+								className="bg-white/[0.06] hover:border-white/25"
 								aria-label={`${label} hex value`}
 								aria-describedby={showInvalid && !normalized ? supportId : undefined}
 								aria-invalid={(showInvalid && !normalized) || undefined}
@@ -228,13 +229,13 @@ export function ColorPicker({
 						</div>
 					</div>
 
-					<div className="flex items-center justify-end gap-2 border-t border-white/5 px-3 py-2.5">
+					<div className="flex items-center justify-end gap-2 border-t border-white/10 px-3 py-2.5">
 						<Button
 							type="button"
 							variant="ghost"
 							size="sm"
 							onClick={handleCancel}
-							className="h-7 px-2.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-white"
+							className="h-7 px-2.5 text-xs text-zinc-300 hover:bg-white/10 hover:text-white"
 						>
 							cancel
 						</Button>

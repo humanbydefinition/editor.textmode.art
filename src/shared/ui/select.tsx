@@ -21,8 +21,8 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<t
 		<SelectPrimitive.Trigger
 			data-slot="select-trigger"
 			className={cn(
-				'flex h-8 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md border border-white/10 bg-zinc-950/75 px-2.5 text-xs text-zinc-100 transition-colors outline-none',
-				'hover:border-white/20 hover:bg-zinc-900/90 focus-visible:ring-2 focus-visible:ring-ring/50',
+				'flex h-8 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.06] px-2.5 text-xs text-zinc-200 transition-colors outline-none',
+				'hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-ring/50',
 				'disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate',
 				className
 			)}
@@ -50,7 +50,7 @@ function SelectContent({
 				position={position}
 				sideOffset={sideOffset}
 				className={cn(
-					'z-[120] max-h-60 min-w-[8rem] overflow-hidden rounded-lg border border-white/10 bg-zinc-950/95 text-zinc-200 backdrop-blur-2xl shadow-xl shadow-black/60 select-none',
+					'z-[120] max-h-60 min-w-[8rem] overflow-hidden rounded-lg border border-white/15 bg-zinc-800/65 text-zinc-100 backdrop-blur-xl shadow-2xl shadow-black/50 select-none',
 					'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
 					position === 'popper' && 'w-[var(--radix-select-trigger-width)]',
 					className
@@ -68,8 +68,8 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
 		<SelectPrimitive.Item
 			data-slot="select-item"
 			className={cn(
-				'relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 pr-7 pl-2.5 text-xs text-zinc-300 outline-none select-none transition-colors',
-				'data-[highlighted]:bg-zinc-800 data-[highlighted]:text-white data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
+				'relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 pr-7 pl-2.5 text-xs text-zinc-200 outline-none select-none transition-colors',
+				'data-[highlighted]:bg-white/10 data-[highlighted]:text-white data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
 				className
 			)}
 			{...props}

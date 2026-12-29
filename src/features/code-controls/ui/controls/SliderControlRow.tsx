@@ -180,7 +180,7 @@ export function SliderControlRow({
 							onChange={(event) => setDraftValue(event.target.value)}
 							onKeyDown={handleKeyDown}
 							onBlur={handleBlur}
-							className="h-5 w-16 rounded border border-white/25 bg-zinc-950/90 px-1.5 text-right font-mono text-[11px] leading-none tabular-nums text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+							className="h-5 w-16 rounded border border-white/25 bg-white/10 px-1.5 text-right font-mono text-[11px] leading-none tabular-nums text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 						/>
 					) : (
 						<button

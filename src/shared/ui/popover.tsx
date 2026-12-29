@@ -28,7 +28,7 @@ function PopoverContent({
 				align={align}
 				sideOffset={sideOffset}
 				className={cn(
-					'z-[120] w-60 origin-(--radix-popover-content-transform-origin) rounded-lg border border-white/10 bg-zinc-950/95 p-0 text-zinc-100 backdrop-blur-2xl shadow-xl shadow-black/60 outline-hidden select-none',
+					'z-[120] w-60 origin-(--radix-popover-content-transform-origin) rounded-lg border border-white/15 bg-zinc-800/65 p-0 text-zinc-100 backdrop-blur-xl shadow-2xl shadow-black/50 outline-hidden select-none',
 					'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
 					className
 				)}

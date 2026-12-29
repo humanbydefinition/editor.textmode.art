@@ -84,7 +84,7 @@ export function SelectControlRow({
 				<div
 					role="radiogroup"
 					aria-label={control.label}
-					className="flex gap-0.5 rounded-md border border-white/10 bg-zinc-950/65 p-0.5"
+					className="flex gap-0.5 rounded-md border border-white/10 bg-white/[0.05] p-0.5"
 				>
 					{control.options.map((option, index) => {
 						const selected = option === control.value;
@@ -100,7 +100,7 @@ export function SelectControlRow({
 								className={cn(
 									'h-7 flex-auto min-w-0 cursor-pointer truncate rounded-[5px] px-2 font-mono text-[11px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
 									selected
-										? 'bg-zinc-800 font-medium text-white shadow-xs'
+										? 'bg-white/15 font-medium text-white shadow-xs'
 										: 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
 								)}
 							>
