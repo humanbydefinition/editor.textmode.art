@@ -1,9 +1,9 @@
 const FONT_SIZE = 8; // @select 8, 16, 32 group="grid"
 const EXTENT = 48; // @slider 32..80 step=2 group="worms"
 const WORM_COUNT = 16; // @slider 1..40 step=1 group="worms"
-const SYMBOLS = '#%*+=:.@';
 const CAMERA_INTERVAL = 180; // @slider 60..360 step=10 group="camera"
 const CAMERA_TRAVEL = 90; // @slider 15..180 step=5 group="camera"
+const SYMBOLS = '#%*+=:.@';
 const CAMERA_PITCHES = [-90, -30, 0, 30, 90];
 const CAMERA_VIEWS = Array.from({ length: 40 }, (_, i) => [Math.floor(i / 5) * 45, CAMERA_PITCHES[i % 5]]);
 let worms = [];

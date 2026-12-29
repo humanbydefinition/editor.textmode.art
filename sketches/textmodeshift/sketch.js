@@ -44,6 +44,7 @@ uniform sampler2D u_previousCharacter, u_previousPrimaryColor, u_previousSeconda
 layout(location = 0) out vec4 o_character;
 layout(location = 1) out vec4 o_primaryColor;
 layout(location = 2) out vec4 o_secondaryColor;
+const float STALL_CHANCE = 0.15; // @slider 0..0.9 step=0.01 commit=release group="motion"
 const ivec2 DIRECTIONS[8] = ivec2[8](
 	ivec2(-1, 1), ivec2(0, 1), ivec2(1, 1), ivec2(-1, 0),
 	ivec2(1, 0), ivec2(-1, -1), ivec2(0, -1), ivec2(1, -1)
@@ -60,8 +61,6 @@ float random(vec2 cell) {
 vec4 sampleState(sampler2D history, sampler2D seed, ivec2 cell, bool pinned) {
 	return pinned ? texelFetch(seed, cell, 0) : texelFetch(history, cell, 0);
 }
-
-const float STALL_CHANCE = 0.15; // @slider 0..0.9 step=0.01 commit=release group="motion"
 
 void main() {
 	ivec2 cell = ivec2(gl_FragCoord.xy);

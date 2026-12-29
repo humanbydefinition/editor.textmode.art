@@ -1,11 +1,11 @@
 const KEBAB_LENGTH = 256; // @slider 32..512 step=16 commit=release group="kebab"
-const TAU = Math.PI * 2;
 const BACKGROUND = '#e8d5b7'; // @color group="colors"
-const CHAR_COLORS = ['#2c1810', '#a0522d', '#f5deb3'];
-const CELL_COLORS = ['#c4885a', '#e0c090', '#6b3a20'];
 const FONT_SIZE = 16; // @select 8, 16, 32 group="grid"
 const SCROLL_SPEED = 0.22; // @slider 0..1.5 step=0.02 group="motion"
 const SPIN_SPEED = 0.14; // @slider 0..1 step=0.02 group="motion"
+const TAU = Math.PI * 2;
+const CHAR_COLORS = ['#2c1810', '#a0522d', '#f5deb3'];
+const CELL_COLORS = ['#c4885a', '#e0c090', '#6b3a20'];
 const PATTERNS = ['.:+*=', '/\\_-|', '(){}[]', '001101', '<>^v', 'xX#', '$s!?'];
 
 let leftKebab = [], rightKebab = [];

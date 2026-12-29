@@ -3,7 +3,6 @@ const SCREEN_COLS = 40; // @slider 20..80 step=2 group="screen"
 const SCREEN_ROWS = 34; // @slider 10..50 step=1 group="screen"
 const STREAM_LENGTH = 8192; // @slider 1024..16384 step=1024 commit=release group="screen"
 const CHARS_PER_SECOND = 42; // @slider 5..200 step=1 group="motion"
-
 const C64_BORDER = '#867ade'; // @color group="colors"
 const C64_SCREEN = '#352879'; // @color group="colors"
 const C64_TEXT = '#867ade'; // @color group="colors"
