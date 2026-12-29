@@ -58,6 +58,9 @@ export function AppShell({ actions, layout }: AppShellProps) {
 	const shareViewOnly = useAppStore((state) => state.share.viewOnly);
 	const editorReadOnly = useAppStore((state) => state.editorReadOnly);
 	const gallerySketch = useAppStore((state) => state.gallerySketch);
+	const originalGallerySketch = useAppStore((state) => state.originalGallerySketch);
+	const displayedGallerySketch = gallerySketch ?? originalGallerySketch;
+	const isGallerySketchModified = Boolean(originalGallerySketch && !gallerySketch);
 	const hasLocalSketch = actions.hasLocalSketch();
 	const textmodeRunnerStatus = useAppStore((state) => state.runnerStatus);
 	const audioInput = useAppStore((state) => state.audioInput);
@@ -68,7 +71,7 @@ export function AppShell({ actions, layout }: AppShellProps) {
 	const hoveredControlId = useAppStore((state) => state.hoveredControlId);
 	const showShareLock = Boolean(sharePayload && !shareConsented && !sharePromptOpen);
 	const isShareLocked = Boolean(sharePayload && !shareConsented && !shareViewOnly);
-	const showSketchMetaCard = !showShareLock && sketchInfoOpen && Boolean(gallerySketch);
+	const showSketchMetaCard = !showShareLock && sketchInfoOpen && Boolean(displayedGallerySketch);
 
 	useLayoutEffect(() => {
 		if (!showSketchMetaCard) {
@@ -87,7 +90,7 @@ export function AppShell({ actions, layout }: AppShellProps) {
 		const observer = new ResizeObserver(measure);
 		observer.observe(element);
 		return () => observer.disconnect();
-	}, [showSketchMetaCard, gallerySketch]);
+	}, [showSketchMetaCard, displayedGallerySketch]);
 
 	const dockedControlsTop =
 		showSketchMetaCard && sketchMetaHeight > 0
@@ -240,13 +243,13 @@ export function AppShell({ actions, layout }: AppShellProps) {
 							{!showShareLock && (
 								<>
 									<GallerySketchInfoButton
-										sketch={gallerySketch}
+										sketch={displayedGallerySketch}
+										modified={isGallerySketchModified}
 										autoOpenEnabled={!welcomeOpen}
 										onShare={handleShare}
 										open={sketchInfoOpen}
 										onOpenChange={setSketchInfoOpen}
 										hidePopover
-										externalPanelRef={sketchMetaRef}
 										className="pointer-events-auto"
 									/>
 
@@ -269,13 +272,14 @@ export function AppShell({ actions, layout }: AppShellProps) {
 						</div>
 					)}
 
-					{showSketchMetaCard && gallerySketch && (
+					{showSketchMetaCard && displayedGallerySketch && (
 						<div
 							ref={sketchMetaRef}
 							className="fixed right-2 top-10 z-40 w-[min(calc(100vw-1rem),360px)] pointer-events-auto"
 						>
 							<SketchMetaCard
-								sketch={gallerySketch}
+								sketch={displayedGallerySketch}
+								modified={isGallerySketchModified}
 								showDismiss
 								onDismiss={() => setSketchInfoOpen(false)}
 							/>
