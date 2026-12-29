@@ -19,13 +19,10 @@ export function CodeControlsButton({ count, open, onToggle, className }: CodeCon
 			aria-expanded={open}
 			aria-controls="code-controls-panel"
 			tooltip="controls (Ctrl+Shift+K)"
+			active={open}
 			onClick={onToggle}
 			onMouseDown={(event) => event.preventDefault()}
-			className={cn(
-				'relative',
-				open && 'border-white/20 bg-zinc-800/70 text-white ring-1 ring-white/15',
-				className
-			)}
+			className={cn('relative', className)}
 		>
 			<SlidersHorizontal className="h-[14px] w-[14px]" />
 			{!open && (
