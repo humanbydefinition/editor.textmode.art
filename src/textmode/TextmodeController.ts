@@ -1,6 +1,13 @@
+import type { ControlChangePhase, ControlCommitMode } from '@/features/code-controls/types';
 import type { CodeError } from '@/types';
 
 const CONFIRMATION_DELAY_MS = 100;
+const CONTROL_THROTTLE_MS = 90;
+
+export interface ControlChangeOptions {
+	phase: ControlChangePhase;
+	commitMode: ControlCommitMode;
+}
 
 export interface TextmodeControllerCallbacks {
 	onSaveCode: (code: string) => void;
@@ -43,6 +50,8 @@ export class TextmodeController {
 	private readonly callbacks: TextmodeControllerCallbacks;
 	private readonly deps: TextmodeControllerDependencies;
 	private debounceTimer: number | null = null;
+	private controlThrottleTimer: number | null = null;
+	private pendingControlCode: string | null = null;
 	private confirmationTimer: number | null = null;
 	private pendingWorkingCode: string | null = null;
 	private candidateInFlight = false;
@@ -55,6 +64,7 @@ export class TextmodeController {
 
 	dispose(): void {
 		this.clearDebounce();
+		this.clearControlThrottle();
 		this.clearConfirmationTimer();
 	}
 
@@ -64,6 +74,7 @@ export class TextmodeController {
 		this.deps.onCodeChanged(code);
 		this.callbacks.onSaveCode(code);
 		this.clearDebounce();
+		this.clearControlThrottle();
 
 		if (!this.deps.getAutoExecute()) return;
 
@@ -71,6 +82,36 @@ export class TextmodeController {
 			this.debounceTimer = null;
 			this.deps.runtime.forceRun(code);
 		}, this.deps.getAutoExecuteDelay());
+	}
+
+	handleControlChange(code: string, options: ControlChangeOptions): void {
+		if (this.isExecutionLocked()) return;
+		this.editorVersion += 1;
+		this.deps.onCodeChanged(code);
+		this.callbacks.onSaveCode(code);
+		this.clearDebounce();
+
+		if (!this.deps.getAutoExecute()) return;
+
+		if (options.phase === 'commit') {
+			this.clearControlThrottle();
+			this.deps.runtime.forceRun(code);
+			return;
+		}
+
+		if (options.phase === 'drag') {
+			if (options.commitMode === 'release') return;
+			this.pendingControlCode = code;
+			if (this.controlThrottleTimer === null) {
+				this.controlThrottleTimer = window.setTimeout(() => {
+					this.controlThrottleTimer = null;
+					const pending = this.pendingControlCode;
+					this.pendingControlCode = null;
+					if (pending === null || this.isExecutionLocked() || !this.deps.getAutoExecute()) return;
+					this.deps.runtime.forceRun(pending);
+				}, CONTROL_THROTTLE_MS);
+			}
+		}
 	}
 
 	handleForceRun(): void {
@@ -139,6 +180,7 @@ export class TextmodeController {
 
 	private execute(code: string, mode: 'run' | 'reset-runtime', persist = true): void {
 		this.clearDebounce();
+		this.clearControlThrottle();
 		if (persist) this.callbacks.onSaveCode(code);
 		this.deps.state.clearError();
 		this.deps.editor.clearMarkers();
@@ -160,6 +202,14 @@ export class TextmodeController {
 		if (this.debounceTimer === null) return;
 		window.clearTimeout(this.debounceTimer);
 		this.debounceTimer = null;
+	}
+
+	private clearControlThrottle(): void {
+		if (this.controlThrottleTimer !== null) {
+			window.clearTimeout(this.controlThrottleTimer);
+			this.controlThrottleTimer = null;
+		}
+		this.pendingControlCode = null;
 	}
 
 	private setPendingWorkingCode(code: string): void {

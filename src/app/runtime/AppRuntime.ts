@@ -1,3 +1,10 @@
+import {
+	buildControlEdit,
+	buildResetAllEdits,
+	buildResetControlEdit,
+} from '@/features/code-controls/model/applyControlEdit';
+import { parseControls } from '@/features/code-controls/model/parseControls';
+import type { ControlChangePhase } from '@/features/code-controls/types';
 import { ShareManager, type ShareExportData } from '@/features/share';
 import { GalleryManager, type GallerySketch } from '@/features/gallery-sketches';
 import { installShortcuts, type ShortcutActions } from '@/platform/input/shortcuts';
@@ -11,6 +18,7 @@ import { MOBILE_BREAKPOINT, type AppSettings } from '@/types';
 import type { SharePayload } from '@/features/share/model/sharePayload';
 
 const getAppState = useAppStore.getState;
+const CONTROL_PARSE_DEBOUNCE_MS = 120;
 
 /**
  * Main application composition root.
@@ -36,6 +44,7 @@ export class AppRuntime {
 	private initialized = false;
 	private lifecycleId = 0;
 	private runnerReconnectTimer: number | null = null;
+	private controlParseTimer: number | null = null;
 
 	constructor() {
 		this.storage = editorStorage;
@@ -49,6 +58,7 @@ export class AppRuntime {
 			setSharePayload: (payload) => getAppState().setSharePayload(payload),
 			setShareConsented: (consented) => getAppState().setShareConsented(consented),
 			setSharePromptOpen: (open) => getAppState().setSharePromptOpen(open),
+			setShareViewOnly: (viewOnly) => getAppState().setShareViewOnly(viewOnly),
 			setEditorReadOnly: (readOnly) => this.setEditorReadOnly(readOnly),
 			applyPayload: (payload) => this.applySharePayload(payload),
 			focusEditor: () => this.focusEditor(),
@@ -86,6 +96,16 @@ export class AppRuntime {
 			keepShareLocked: () => this.shareManager.keepLocked(),
 			copyShareExportUrl: (url: string) => this.copyShareExportUrl(url),
 			getShareExportData: () => this.getShareExportData(),
+			beginControlEdit: () => this.beginControlEdit(),
+			updateControlValue: (controlId: string, nextValue: number | boolean | string, phase: ControlChangePhase) =>
+				this.updateControlValue(controlId, nextValue, phase),
+			endControlEdit: () => this.endControlEdit(),
+			resetControl: (controlId: string) => this.resetControl(controlId),
+			resetAllControls: () => this.resetAllControls(),
+			focusControlInEditor: (controlId: string) => this.focusControlInEditor(controlId),
+			hoverControl: (controlId: string | null) => this.hoverControl(controlId),
+			toggleControlsPanel: () => this.toggleControlsPanel(),
+			setControlsPanelOpen: (open: boolean) => getAppState().setControlsPanelOpen(open, { userInitiated: true }),
 		};
 
 		this.layout = {
@@ -113,6 +133,7 @@ export class AppRuntime {
 	dispose(): void {
 		this.lifecycleId += 1;
 		this.clearRunnerReconnectTimer();
+		this.clearControlParseTimer();
 		this.removeShortcuts?.();
 		this.removeShortcuts = null;
 		this.audioInput.dispose();
@@ -127,6 +148,8 @@ export class AppRuntime {
 		if (this.textmodeEngine.isInitialized()) {
 			this.textmodeEngine.dispose();
 		}
+		getAppState().resetControlsState();
+		getAppState().setEditorReadOnly(false);
 		getAppState().setRunnerStatus('connected');
 
 		this.initialized = false;
@@ -146,6 +169,7 @@ export class AppRuntime {
 		this.textmodeEngine.init(this.createEngineContext(container));
 		if (!this.initialized) return;
 
+		this.syncControlsFromCode(this.textmodeEngine.getCode() || this.getInitialCode(), { resetInitials: true });
 		this.shareManager.setInitialReadOnlyIfNeeded();
 		this.shareManager.attachInteractionGuards();
 
@@ -171,7 +195,11 @@ export class AppRuntime {
 				setLastWorkingCode: (code) => getAppState().setLastWorkingCode(code),
 			},
 			isExecutionLocked: () => this.shareManager.lockExecutionIfNeeded(),
-			onCodeChanged: (code) => this.galleryManager.syncActiveSketchWithCode(code),
+			onCodeChanged: (code) => {
+				this.galleryManager.syncActiveSketchWithCode(code);
+				this.scheduleControlsParse(code);
+			},
+			onCursorLineChanged: (line) => getAppState().setActiveControlLine(line),
 			callbacks: {
 				onSaveCode: (code: string) => this.storage.saveCode(code),
 			},
@@ -251,6 +279,7 @@ export class AppRuntime {
 		const code = payload.engines.textmode;
 		if (typeof code !== 'string') return;
 		this.textmodeEngine.setCode(code, { silent: true });
+		this.syncControlsFromCode(code, { resetInitials: true });
 	}
 
 	private hasLocalSketch(): boolean {
@@ -265,6 +294,7 @@ export class AppRuntime {
 		this.galleryManager.clear();
 		this.replaceEditorUrl('/');
 		this.textmodeEngine.replaceAndRun(code, 'reset-runtime');
+		this.syncControlsFromCode(code, { resetInitials: true });
 		return true;
 	}
 
@@ -276,6 +306,7 @@ export class AppRuntime {
 			this.galleryManager.clear();
 			this.replaceEditorUrl('/');
 			this.textmodeEngine.replaceAndRun(code, 'reset-runtime');
+			this.syncControlsFromCode(code, { resetInitials: true });
 			return;
 		}
 
@@ -285,6 +316,7 @@ export class AppRuntime {
 
 	private setEditorReadOnly(readOnly: boolean): void {
 		this.textmodeEngine.setReadOnly(readOnly);
+		getAppState().setEditorReadOnly(readOnly);
 	}
 
 	private focusEditor(): void {
@@ -301,6 +333,7 @@ export class AppRuntime {
 
 		const code = sketch.textmodeCode;
 		this.textmodeEngine.replaceAndRun(code, 'reset-runtime');
+		this.syncControlsFromCode(code, { resetInitials: true });
 	}
 
 	private reloadTextmodeSandbox(): void {
@@ -327,6 +360,112 @@ export class AppRuntime {
 		this.runnerReconnectTimer = null;
 	}
 
+	private canEditControls(): boolean {
+		const state = getAppState();
+		return (
+			this.textmodeEngine.isInitialized() &&
+			!state.editorReadOnly &&
+			!(state.share.payload && !state.share.consented)
+		);
+	}
+
+	private syncControlsFromCode(code: string, options?: { resetInitials?: boolean }): void {
+		this.clearControlParseTimer();
+		const result = parseControls(code);
+		this.textmodeEngine.setControlMarkers(result.diagnostics);
+		if (result.syntaxError) return;
+		getAppState().setParsedControls(result.controls, { resetInitials: options?.resetInitials });
+		this.textmodeEngine.setControlDirectiveDecorations(result.controls.map((control) => control.directiveRange));
+	}
+
+	private scheduleControlsParse(code: string): void {
+		this.clearControlParseTimer();
+		this.controlParseTimer = window.setTimeout(() => {
+			this.controlParseTimer = null;
+			this.syncControlsFromCode(code, { resetInitials: false });
+		}, CONTROL_PARSE_DEBOUNCE_MS);
+	}
+
+	private clearControlParseTimer(): void {
+		if (this.controlParseTimer === null) return;
+		window.clearTimeout(this.controlParseTimer);
+		this.controlParseTimer = null;
+	}
+
+	private beginControlEdit(): void {
+		if (!this.canEditControls()) return;
+		this.textmodeEngine.pushUndoStop();
+	}
+
+	private updateControlValue(
+		controlId: string,
+		nextValue: number | boolean | string,
+		phase: ControlChangePhase
+	): void {
+		if (!this.canEditControls()) return;
+		const control = getAppState().controls.find((candidate) => candidate.id === controlId);
+		if (!control) return;
+		const edit = buildControlEdit(control, nextValue);
+		const applied = this.textmodeEngine.applyControlEdit(edit, { phase, commitMode: control.commitMode });
+		if (applied) {
+			this.syncControlsFromCode(this.textmodeEngine.getCode(), { resetInitials: false });
+		}
+	}
+
+	private endControlEdit(): void {
+		if (!this.canEditControls()) return;
+		this.textmodeEngine.pushUndoStop();
+	}
+
+	private resetControl(controlId: string): void {
+		if (!this.canEditControls()) return;
+		const state = getAppState();
+		const control = state.controls.find((candidate) => candidate.id === controlId);
+		const initialRaw = Object.hasOwn(state.controlInitialRaw, controlId)
+			? state.controlInitialRaw[controlId]
+			: undefined;
+		if (!control || initialRaw === undefined || control.rawText === initialRaw) return;
+		this.textmodeEngine.pushUndoStop();
+		const edit = buildResetControlEdit(control, initialRaw);
+		this.textmodeEngine.applyControlEdit(edit, { phase: 'commit', commitMode: control.commitMode });
+		this.textmodeEngine.pushUndoStop();
+		this.syncControlsFromCode(this.textmodeEngine.getCode(), { resetInitials: false });
+	}
+
+	private resetAllControls(): void {
+		if (!this.canEditControls()) return;
+		const state = getAppState();
+		const edits = buildResetAllEdits(state.controls, state.controlInitialRaw);
+		if (edits.length === 0) return;
+		this.textmodeEngine.pushUndoStop();
+		this.textmodeEngine.applyControlEdits(edits, { phase: 'commit', commitMode: 'live' });
+		this.textmodeEngine.pushUndoStop();
+		this.syncControlsFromCode(this.textmodeEngine.getCode(), { resetInitials: false });
+	}
+
+	private focusControlInEditor(controlId: string): void {
+		const control = getAppState().controls.find((candidate) => candidate.id === controlId);
+		if (control) {
+			this.textmodeEngine.revealRange(control.valueRange);
+		}
+	}
+
+	private hoverControl(controlId: string | null): void {
+		getAppState().setHoveredControlId(controlId);
+		if (!controlId) {
+			this.textmodeEngine.setControlHighlight(null);
+			return;
+		}
+		const control = getAppState().controls.find((candidate) => candidate.id === controlId);
+		this.textmodeEngine.setControlHighlight(control ? control.valueRange : null);
+	}
+
+	private toggleControlsPanel(): void {
+		const { share } = getAppState();
+		if (share.payload && !share.consented && !share.viewOnly) return;
+		getAppState().toggleControlsPanel();
+	}
+
 	// ----- End engine lifecycle -----
 
 	private createShortcutActions(): ShortcutActions {
@@ -336,6 +475,7 @@ export class AppRuntime {
 				const s = this.settings;
 				getAppState().updateSettings({ autoExecute: !s.autoExecute });
 			},
+			toggleControlsPanel: () => this.toggleControlsPanel(),
 			toggleEditorBackdrop: () => {
 				const s = this.settings;
 				getAppState().updateSettings({ editorBackdrop: !s.editorBackdrop });
@@ -376,6 +516,7 @@ export class AppRuntime {
 		const accepted = await this.textmodeEngine.tryReplaceAndRun(newCode);
 		if (accepted) {
 			getAppState().setGallerySketch(null);
+			this.syncControlsFromCode(newCode, { resetInitials: false });
 			// On mobile, avoid forcing editor focus to prevent opening the software keyboard.
 			if (window.innerWidth > MOBILE_BREAKPOINT) {
 				this.focusEditor();

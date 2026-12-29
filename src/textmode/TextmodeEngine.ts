@@ -1,9 +1,11 @@
+import type { ControlParseDiagnostic, TextRangeEdit, TextSpan } from '@/features/code-controls/types';
 import type { AppSettings } from '@/types';
 import { TextmodeEditor, type TextmodeEditorOptions } from './editor/TextmodeEditor';
 import { TextmodeRuntime } from './runtime/TextmodeRuntime';
 import { EditorMouseForwarder } from './input/EditorMouseForwarder';
 import {
 	TextmodeController,
+	type ControlChangeOptions,
 	type TextmodeControllerCallbacks,
 	type TextmodeControllerDependencies,
 	type TextmodeControllerState,
@@ -19,6 +21,7 @@ export interface TextmodeEngineContext {
 	controllerState: TextmodeControllerState;
 	isExecutionLocked: () => boolean;
 	onCodeChanged: (code: string) => void;
+	onCursorLineChanged?: (lineNumber: number | null) => void;
 	callbacks: TextmodeControllerCallbacks;
 	getInitialCode: () => string;
 	toggleUI: () => void;
@@ -104,6 +107,47 @@ export class TextmodeEngine {
 		this.editor?.setValue(code, options);
 	}
 
+	applyControlEdit(edit: TextRangeEdit, options: ControlChangeOptions): boolean {
+		if (!this.editor) return false;
+		const currentSlice = this.editor.getValue().slice(edit.startOffset, edit.endOffset);
+		if (currentSlice !== edit.text) {
+			const applied = this.editor.applyRangeEdit(edit, { source: 'code-controls', silent: true });
+			if (!applied) return false;
+		}
+		if (currentSlice !== edit.text || options.phase === 'commit') {
+			this.controller?.handleControlChange(this.getCode(), options);
+		}
+		return true;
+	}
+
+	applyControlEdits(edits: readonly TextRangeEdit[], options: ControlChangeOptions): boolean {
+		if (!this.editor || edits.length === 0) return false;
+		const applied = this.editor.applyRangeEdits(edits, { source: 'code-controls', silent: true });
+		if (!applied) return false;
+		this.controller?.handleControlChange(this.getCode(), options);
+		return true;
+	}
+
+	pushUndoStop(): void {
+		this.editor?.pushUndoStop();
+	}
+
+	revealRange(span: TextSpan): void {
+		this.editor?.revealRange(span.start, span.end);
+	}
+
+	setControlHighlight(span: TextSpan | null): void {
+		this.editor?.setControlHighlight(span);
+	}
+
+	setControlDirectiveDecorations(spans: readonly TextSpan[]): void {
+		this.editor?.setControlDirectiveDecorations(spans);
+	}
+
+	setControlMarkers(diagnostics: readonly ControlParseDiagnostic[]): void {
+		this.editor?.setControlMarkers(diagnostics);
+	}
+
 	updateSettings(settings: Pick<AppSettings, 'fontSize' | 'lineNumbers'>): void {
 		this.editor?.updateOptions({
 			fontSize: settings.fontSize,
@@ -137,6 +181,7 @@ export class TextmodeEngine {
 			lineNumbers: context.getSettings().lineNumbers,
 			onChange: (value) => this.controller?.handleCodeChange(value),
 			onRun: () => this.controller?.handleForceRun(),
+			onDidChangeCursorLine: (line) => context.onCursorLineChanged?.(line),
 		};
 		return new TextmodeEditor(options);
 	}
