@@ -8,18 +8,21 @@ import type { GallerySketch } from '@/features/gallery-sketches';
 import type { SharePayload } from '@/features/share/model/sharePayload';
 import { DEFAULT_SETTINGS, type AppSettings, type CodeError } from '@/types';
 import { createAudioSlice, type AudioSlice } from './slices/audioSlice';
+import { createControlsSlice, type ControlsSlice } from './slices/controlsSlice';
 
 export type RunnerStatus = 'connected' | 'unavailable' | 'reconnecting';
 
-export interface AppState extends AudioSlice {
+export interface AppState extends AudioSlice, ControlsSlice {
 	settings: AppSettings;
 	error: CodeError | null;
 	lastWorkingCode: string | null;
 	runnerStatus: RunnerStatus;
+	editorReadOnly: boolean;
 	share: {
 		payload: SharePayload | null;
 		consented: boolean;
 		promptOpen: boolean;
+		viewOnly: boolean;
 	};
 	gallerySketch: GallerySketch | null;
 	originalGallerySketch: GallerySketch | null;
@@ -29,9 +32,11 @@ export interface AppState extends AudioSlice {
 	setError: (error: CodeError | null) => void;
 	setLastWorkingCode: (code: string | null) => void;
 	setRunnerStatus: (status: RunnerStatus) => void;
+	setEditorReadOnly: (readOnly: boolean) => void;
 	setSharePayload: (payload: SharePayload | null) => void;
 	setShareConsented: (consented: boolean) => void;
 	setSharePromptOpen: (open: boolean) => void;
+	setShareViewOnly: (viewOnly: boolean) => void;
 	setGallerySketch: (sketch: GallerySketch | null) => void;
 	clearGallerySketches: () => void;
 }
@@ -50,7 +55,8 @@ export const useAppStore = create<AppState>()(
 			error: null,
 			lastWorkingCode: null,
 			runnerStatus: 'connected',
-			share: { payload: null, consented: false, promptOpen: false },
+			editorReadOnly: false,
+			share: { payload: null, consented: false, promptOpen: false, viewOnly: false },
 			gallerySketch: null,
 			originalGallerySketch: null,
 
@@ -59,20 +65,36 @@ export const useAppStore = create<AppState>()(
 			setError: (error) => set({ error }),
 			setLastWorkingCode: (lastWorkingCode) => set({ lastWorkingCode }),
 			setRunnerStatus: (runnerStatus) => set({ runnerStatus }),
-			setSharePayload: (payload) => set({ share: { payload, consented: false, promptOpen: Boolean(payload) } }),
+			setEditorReadOnly: (editorReadOnly) => set({ editorReadOnly }),
+			setSharePayload: (payload) =>
+				set({ share: { payload, consented: false, promptOpen: Boolean(payload), viewOnly: false } }),
 			setShareConsented: (consented) =>
 				set((state) => ({
-					share: { ...state.share, consented, promptOpen: consented ? false : state.share.promptOpen },
+					share: {
+						...state.share,
+						consented,
+						promptOpen: consented ? false : state.share.promptOpen,
+						viewOnly: consented ? false : state.share.viewOnly,
+					},
 				})),
 			setSharePromptOpen: (promptOpen) =>
 				set((state) => ({
 					share: { ...state.share, promptOpen: promptOpen && Boolean(state.share.payload) },
+				})),
+			setShareViewOnly: (viewOnly) =>
+				set((state) => ({
+					share: {
+						...state.share,
+						viewOnly: viewOnly && Boolean(state.share.payload),
+						promptOpen: viewOnly ? false : state.share.promptOpen,
+					},
 				})),
 			setGallerySketch: (sketch) =>
 				set(sketch ? { gallerySketch: sketch, originalGallerySketch: sketch } : { gallerySketch: null }),
 			clearGallerySketches: () => set({ gallerySketch: null, originalGallerySketch: null }),
 
 			...createAudioSlice(set, get, store),
+			...createControlsSlice(set, get, store),
 		})),
 		{ name: 'AppStore', enabled: import.meta.env.DEV }
 	)

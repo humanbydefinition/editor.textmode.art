@@ -33,4 +33,59 @@ describe('ShareManager', () => {
 		share = { ...share, consented: true };
 		expect(manager.lockExecutionIfNeeded()).toBe(false);
 	});
+
+	it('unlockOnly enters read-only view mode and applies the payload', () => {
+		const payload: SharePayload = {
+			v: 1,
+			createdAt: 0,
+			engines: { textmode: 't.draw(() => {});' },
+		};
+		const setSharePromptOpen = vi.fn();
+		const setShareViewOnly = vi.fn();
+		const setEditorReadOnly = vi.fn();
+		const applyPayload = vi.fn();
+		const manager = new ShareManager({
+			getShare: () => ({ payload, consented: false, promptOpen: true }),
+			setSharePayload: vi.fn(),
+			setShareConsented: vi.fn(),
+			setSharePromptOpen,
+			setShareViewOnly,
+			setEditorReadOnly,
+			applyPayload,
+			focusEditor: vi.fn(),
+			restoreMainSketch: vi.fn(),
+			runCode: vi.fn(),
+			replaceUrl: vi.fn(),
+		} satisfies ShareManagerDependencies);
+
+		manager.unlockOnly();
+
+		expect(setShareViewOnly).toHaveBeenCalledWith(true);
+		expect(setEditorReadOnly).toHaveBeenCalledWith(true);
+		expect(setSharePromptOpen).toHaveBeenCalledWith(false);
+		expect(applyPayload).toHaveBeenCalledWith(payload);
+	});
+
+	it('keepLocked clears viewOnly and closes the prompt', () => {
+		const setSharePromptOpen = vi.fn();
+		const setShareViewOnly = vi.fn();
+		const manager = new ShareManager({
+			getShare: () => ({ payload: null, consented: false, promptOpen: true }),
+			setSharePayload: vi.fn(),
+			setShareConsented: vi.fn(),
+			setSharePromptOpen,
+			setShareViewOnly,
+			setEditorReadOnly: vi.fn(),
+			applyPayload: vi.fn(),
+			focusEditor: vi.fn(),
+			restoreMainSketch: vi.fn(),
+			runCode: vi.fn(),
+			replaceUrl: vi.fn(),
+		} satisfies ShareManagerDependencies);
+
+		manager.keepLocked();
+
+		expect(setShareViewOnly).toHaveBeenCalledWith(false);
+		expect(setSharePromptOpen).toHaveBeenCalledWith(false);
+	});
 });
