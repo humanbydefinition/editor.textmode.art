@@ -2,6 +2,7 @@ export interface ShortcutActions {
 	changeFontSize: (delta: number) => void;
 	hardReset: () => void;
 	toggleAutoExecute: () => void;
+	toggleControlsPanel: () => void;
 	toggleEditorBackdrop: () => void;
 	toggleUIVisibility: () => void;
 }
@@ -67,6 +68,21 @@ export const APP_SHORTCUTS = [
 		description: 'hide / show ui',
 		matches: (event) => event.ctrlKey && event.shiftKey && event.key === 'H',
 		run: (actions) => actions.toggleUIVisibility(),
+	},
+	{
+		id: 'toggle-controls-panel',
+		group: 'Appearance',
+		keys: ['Ctrl', 'Shift', 'K'],
+		description: 'toggle code controls',
+		matches: (event) =>
+			(event.code === 'KeyK' || event.key === 'K' || event.key === 'k') &&
+			event.ctrlKey &&
+			event.shiftKey &&
+			!event.altKey &&
+			!event.metaKey &&
+			!event.repeat,
+		run: (actions) => actions.toggleControlsPanel(),
+		stopPropagation: true,
 	},
 	{
 		id: 'toggle-auto-execute',

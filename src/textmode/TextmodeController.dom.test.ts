@@ -121,10 +121,122 @@ describe('TextmodeController execution', () => {
 		expect(harness.setLastWorkingCode).toHaveBeenCalledWith('acknowledged code');
 		harness.controller.dispose();
 	});
+
+	it('coalesces rapid live control drags with a trailing 90ms throttle', () => {
+		vi.useFakeTimers();
+		const harness = createHarness();
+
+		harness.controller.handleControlChange('const v = 1;', { phase: 'drag', commitMode: 'live' });
+		vi.advanceTimersByTime(40);
+		harness.controller.handleControlChange('const v = 2;', { phase: 'drag', commitMode: 'live' });
+		vi.advanceTimersByTime(49);
+
+		expect(harness.forceRun).not.toHaveBeenCalled();
+		expect(harness.onSaveCode).toHaveBeenNthCalledWith(1, 'const v = 1;');
+		expect(harness.onSaveCode).toHaveBeenNthCalledWith(2, 'const v = 2;');
+		expect(harness.onCodeChanged).toHaveBeenNthCalledWith(1, 'const v = 1;');
+		expect(harness.onCodeChanged).toHaveBeenNthCalledWith(2, 'const v = 2;');
+
+		vi.advanceTimersByTime(1);
+		expect(harness.forceRun).toHaveBeenCalledOnce();
+		expect(harness.forceRun).toHaveBeenCalledWith('const v = 2;');
+
+		harness.controller.dispose();
+	});
+
+	it('clears a pending live throttle and executes immediately on commit', () => {
+		vi.useFakeTimers();
+		const harness = createHarness();
+
+		harness.controller.handleControlChange('const v = 1;', { phase: 'drag', commitMode: 'live' });
+		vi.advanceTimersByTime(30);
+		harness.controller.handleControlChange('const v = 3;', { phase: 'commit', commitMode: 'live' });
+
+		expect(harness.forceRun).toHaveBeenCalledOnce();
+		expect(harness.forceRun).toHaveBeenCalledWith('const v = 3;');
+
+		vi.advanceTimersByTime(120);
+		expect(harness.forceRun).toHaveBeenCalledOnce();
+
+		harness.controller.dispose();
+	});
+
+	it('saves and notifies release-mode drags without running until commit', () => {
+		vi.useFakeTimers();
+		const harness = createHarness();
+
+		harness.controller.handleControlChange('const v = 5;', { phase: 'drag', commitMode: 'release' });
+		vi.advanceTimersByTime(200);
+
+		expect(harness.onCodeChanged).toHaveBeenCalledWith('const v = 5;');
+		expect(harness.onSaveCode).toHaveBeenCalledWith('const v = 5;');
+		expect(harness.forceRun).not.toHaveBeenCalled();
+
+		harness.controller.handleControlChange('const v = 5;', { phase: 'commit', commitMode: 'release' });
+		expect(harness.forceRun).toHaveBeenCalledOnce();
+		expect(harness.forceRun).toHaveBeenCalledWith('const v = 5;');
+
+		harness.controller.dispose();
+	});
+
+	it('saves and notifies without executing when autoExecute is disabled', () => {
+		vi.useFakeTimers();
+		const harness = createHarness({ autoExecute: false });
+
+		harness.controller.handleControlChange('const v = 1;', { phase: 'drag', commitMode: 'live' });
+		harness.controller.handleControlChange('const v = 2;', { phase: 'commit', commitMode: 'live' });
+		vi.advanceTimersByTime(200);
+
+		expect(harness.onCodeChanged).toHaveBeenNthCalledWith(1, 'const v = 1;');
+		expect(harness.onCodeChanged).toHaveBeenNthCalledWith(2, 'const v = 2;');
+		expect(harness.onSaveCode).toHaveBeenNthCalledWith(1, 'const v = 1;');
+		expect(harness.onSaveCode).toHaveBeenNthCalledWith(2, 'const v = 2;');
+		expect(harness.forceRun).not.toHaveBeenCalled();
+
+		harness.controller.dispose();
+	});
+
+	it('ignores handleControlChange when execution is locked', () => {
+		vi.useFakeTimers();
+		const harness = createHarness({ locked: true });
+
+		harness.controller.handleControlChange('const v = 1;', { phase: 'drag', commitMode: 'live' });
+		harness.controller.handleControlChange('const v = 2;', { phase: 'commit', commitMode: 'live' });
+		vi.advanceTimersByTime(200);
+
+		expect(harness.onCodeChanged).not.toHaveBeenCalled();
+		expect(harness.onSaveCode).not.toHaveBeenCalled();
+		expect(harness.forceRun).not.toHaveBeenCalled();
+
+		harness.controller.dispose();
+	});
+
+	it.each([
+		['dispose', (harness: ReturnType<typeof createHarness>) => harness.controller.dispose()],
+		['replaceAndRun', (harness: ReturnType<typeof createHarness>) => harness.controller.replaceAndRun('new code')],
+		['handleForceRun', (harness: ReturnType<typeof createHarness>) => harness.controller.handleForceRun()],
+		['handleHardReset', (harness: ReturnType<typeof createHarness>) => harness.controller.handleHardReset()],
+		[
+			'handleCodeChange',
+			(harness: ReturnType<typeof createHarness>) => harness.controller.handleCodeChange('typed code'),
+		],
+	])('cancels a pending control throttle timer on %s', (_label, cancel) => {
+		vi.useFakeTimers();
+		const harness = createHarness();
+
+		harness.controller.handleControlChange('stale drag code', { phase: 'drag', commitMode: 'live' });
+		cancel(harness);
+		vi.advanceTimersByTime(90);
+
+		expect(harness.forceRun).not.toHaveBeenCalledWith('stale drag code');
+
+		harness.controller.dispose();
+	});
 });
 
-function createHarness() {
+function createHarness(options?: { autoExecute?: boolean; locked?: boolean }) {
 	const onSaveCode = vi.fn();
+	const onCodeChanged = vi.fn();
 	const setValue = vi.fn();
 	const forceRun = vi.fn();
 	const resetRuntime = vi.fn();
@@ -147,17 +259,18 @@ function createHarness() {
 	const dependencies = {
 		editor,
 		runtime: { forceRun, resetRuntime, tryCandidate },
-		getAutoExecute: () => true,
+		getAutoExecute: () => options?.autoExecute ?? true,
 		getAutoExecuteDelay: () => 500,
 		state,
-		isExecutionLocked: () => false,
-		onCodeChanged: vi.fn(),
+		isExecutionLocked: () => options?.locked ?? false,
+		onCodeChanged,
 	} satisfies TextmodeControllerDependencies;
 	const controller = new TextmodeController({ onSaveCode }, dependencies);
 
 	return {
 		controller,
 		onSaveCode,
+		onCodeChanged,
 		setValue,
 		forceRun,
 		resetRuntime,

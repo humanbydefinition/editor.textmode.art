@@ -1,6 +1,6 @@
-const FONT_SIZE = 16;
-const RECTANGLE_COUNT = 24;
-const SOURCE_RECTANGLE_COUNT = 4;
+const FONT_SIZE = 16; // @select 8, 16, 32 group="grid"
+const RECTANGLE_COUNT = 24; // @slider 4..64 step=1 group="layout"
+const SOURCE_RECTANGLE_COUNT = 4; // @slider 1..9 step=1 group="layout"
 const STATIC_RULE = 8;
 const BUNDLE_URL = 'https://cdn.jsdelivr.net/npm/textmode.js@0.17.0/dist/textmode.umd.js';
 
@@ -29,6 +29,7 @@ uniform sampler2D u_previousCharacter, u_previousPrimaryColor, u_previousSeconda
 layout(location = 0) out vec4 o_character;
 layout(location = 1) out vec4 o_primaryColor;
 layout(location = 2) out vec4 o_secondaryColor;
+const float STALL_CHANCE = 0.15; // @slider 0..0.9 step=0.01 commit=release group="motion"
 const ivec2 DIRECTIONS[8] = ivec2[8](
 	ivec2(-1, 1), ivec2(0, 1), ivec2(1, 1), ivec2(-1, 0),
 	ivec2(1, 0), ivec2(-1, -1), ivec2(0, -1), ivec2(1, -1)
@@ -54,7 +55,7 @@ void main() {
 		if (inside(vec2(cell), u_rects[i])) rule = u_rules[i];
 	}
 	bool pinned = rule == 8;
-	ivec2 movement = pinned ? ivec2(0) : (random(vec2(cell)) < 0.15 ? ivec2(0) : DIRECTIONS[min(rule, 7)]);
+	ivec2 movement = pinned ? ivec2(0) : (random(vec2(cell)) < STALL_CHANCE ? ivec2(0) : DIRECTIONS[min(rule, 7)]);
 	ivec2 source = pinned ? cell : (cell - movement + size) % size;
 	o_character = sampleState(u_previousCharacter, u_seedCharacter, source, pinned);
 	o_primaryColor = sampleState(u_previousPrimaryColor, u_seedPrimaryColor, source, pinned);

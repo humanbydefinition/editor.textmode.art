@@ -1,4 +1,4 @@
-import { AudioWaveform, ExternalLink, MousePointerClick, User, X } from 'lucide-react';
+import { AudioWaveform, ExternalLink, MousePointerClick, Pencil, User, X } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import type { GallerySketch } from '../types';
 
@@ -15,6 +15,7 @@ interface SketchMetaCardProps {
 		| 'audio-reactive'
 		| 'audioReactive'
 	>;
+	modified?: boolean;
 	showDismiss?: boolean;
 	onDismiss?: () => void;
 	className?: string;
@@ -47,7 +48,13 @@ const LICENSE_LINKS: Record<string, string> = {
 	WTFPL: 'http://www.wtfpl.net/',
 };
 
-export function SketchMetaCard({ sketch, showDismiss = false, onDismiss, className }: SketchMetaCardProps) {
+export function SketchMetaCard({
+	sketch,
+	modified = false,
+	showDismiss = false,
+	onDismiss,
+	className,
+}: SketchMetaCardProps) {
 	const socialLinks = sketch.socialLinks ?? [];
 	const isAudioReactive = Boolean(sketch['audio-reactive'] ?? sketch.audioReactive);
 
@@ -60,10 +67,16 @@ export function SketchMetaCard({ sketch, showDismiss = false, onDismiss, classNa
 			aria-label="Sketch information"
 		>
 			<div className="flex items-center justify-between gap-3">
-				<div className="min-w-0">
+				<div className="flex min-w-0 items-center gap-2">
 					<h3 className="text-[15px] font-semibold leading-tight text-zinc-50 break-words min-w-0">
 						{sketch.title}
 					</h3>
+					{modified && (
+						<span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-normal leading-none text-amber-200">
+							<Pencil className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+							<span>modified</span>
+						</span>
+					)}
 				</div>
 
 				{showDismiss && (

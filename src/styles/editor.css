@@ -183,3 +183,14 @@
 	/* Ensure border adds to visual width without breaking layout */
 	background-clip: border-box;
 }
+
+/* ===== CODE CONTROL DECORATIONS ===== */
+.monaco-editor .code-control-directive {
+	color: rgba(154, 206, 255, 0.85) !important;
+}
+
+.monaco-editor .code-control-value-highlight {
+	background: rgba(75, 163, 247, 0.25);
+	outline: 1px solid rgba(154, 206, 255, 0.65);
+	border-radius: 2px;
+}

@@ -11,9 +11,10 @@
 	pointer-events: none;
 }
 
-/* Leave only the runner-owned activation card exposed. The rest of Monaco
-   keeps its normal painting, hit testing, and stacking behavior. */
-body.runner-activation-required #app-container {
+/* Leave only the runner-owned activation card exposed. Clip Monaco rather than
+   #app-container so #shell-container overlays keep backdrop-filter blur over
+   #runner-frame instead of hitting a clip-path backdrop root. */
+body.runner-activation-required #editor-panel-textmode {
 	clip-path: polygon(
 		0 0,
 		100% 0,

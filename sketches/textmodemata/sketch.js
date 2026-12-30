@@ -1,5 +1,6 @@
-const WORLD_SIZE = 256;
-const STATE_COUNT = 16;
+const FONT_SIZE = 16; // @select 8, 16, 32 group="grid"
+const WORLD_SIZE = 256; // @slider 32..512 step=32 commit=release group="simulation"
+const STATE_COUNT = 16; // @slider 2..64 step=1 group="simulation"
 
 const PALETTE = [
 	'#212b5e',
@@ -150,7 +151,7 @@ function stepAutomata() {
 	generation++;
 }
 
-t.fontSize(16);
+t.fontSize(FONT_SIZE);
 
 t.setup(async () => {
 	t.randomSeed('textmodemata-v1');

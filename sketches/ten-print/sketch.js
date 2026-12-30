@@ -1,14 +1,13 @@
-const FONT_SIZE = 16;
-const SCREEN_COLS = 40;
-const SCREEN_ROWS = 25;
-const STREAM_LENGTH = 8192;
-const CHARS_PER_SECOND = 42;
-
-const C64_BORDER = '#867ade';
-const C64_SCREEN = '#352879';
-const C64_TEXT = '#867ade';
-const C64_CURSOR = '#ffffff';
-const CURSOR_GLYPH = '▼';
+const FONT_SIZE = 16; // @select 8, 16, 32 group="screen"
+const SCREEN_COLS = 40; // @slider 20..80 step=2 group="screen"
+const SCREEN_ROWS = 34; // @slider 10..50 step=1 group="screen"
+const STREAM_LENGTH = 8192; // @slider 1024..16384 step=1024 commit=release group="screen"
+const CHARS_PER_SECOND = 42; // @slider 5..200 step=1 group="motion"
+const C64_BORDER = '#867ade'; // @color group="colors"
+const C64_SCREEN = '#352879'; // @color group="colors"
+const C64_TEXT = '#867ade'; // @color group="colors"
+const C64_CURSOR = '#ffffff'; // @color group="colors"
+const CURSOR_GLYPH = '▼'; // @select ▼, _ group="cursor"
 const MAZE_GLYPHS = ['╞', '┼'];
 
 const BOOT_LINES = [

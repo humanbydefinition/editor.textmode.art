@@ -24,10 +24,15 @@ export const floatingIconButtonVariants = cva(
 			size: {
 				compact: 'h-6 w-6',
 			},
+			active: {
+				true: 'bg-zinc-800/70 border-white/20 text-white ring-1 ring-white/15 hover:bg-zinc-700/80',
+				false: '',
+			},
 		},
 		defaultVariants: {
 			tone: 'default',
 			size: 'compact',
+			active: false,
 		},
 	}
 );

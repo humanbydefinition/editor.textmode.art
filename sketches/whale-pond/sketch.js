@@ -1,9 +1,16 @@
+// DAMP: wave damping factor. closer to 1 implies that longer-lasting ripples, lower means that ripples die quickly
+const DAMP = 0.955; // @slider 0.85..0.995 step=0.005 group="water"
+const HEAD_FORCE = 4; // @slider 0..10 step=0.5 group="water"
+const TAIL_RIPPLE_OFFSET = 30; // @slider 5..80 step=1 group="water"
+const GRAVITY = 0.01; // @slider 0..0.05 step=0.005 group="water"
+// TRAIL_LEN: how many past positions to remember. longer = longer visible body, shorter = stubby whale
+const TRAIL_LEN = 80; // @slider 20..160 step=5 group="whale"
+// SPACING: distance between trail samples per art column. higher gives creature more stretched/spread body, lower = compact
+const SPACING = 1.8; // @slider 0.5..4 step=0.1 group="whale"
+const CHARS = " .'`~:;-=+*#%&@";
+
 let cols, rows, cur, prev;
 
-// DAMP: wave damping factor. closer to 1 implies that longer-lasting ripples, lower means that ripples die quickly
-const DAMP = 0.955;
-const CHARS = " .'`~:;-=+*#%&@";
-const TAIL_RIPPLE_OFFSET = 30;
 const WHALE = [
   '       .                   ',
   '      ":"                  ',
@@ -37,8 +44,6 @@ const whaleData = precomputeCols(WHALE);
 
 
 let whaleTrail = [];
-// TRAIL_LEN: how many past positions to remember. longer = longer visible body, shorter = stubby whale
-const TRAIL_LEN = 80;
 
 
 function init() {
@@ -93,9 +98,9 @@ t.draw(() => {
   if (whaleTrail.length > TRAIL_LEN) whaleTrail.length = TRAIL_LEN;
 
 
-  // head drop: frequency (% 2) and force (4) control how strong the bow wave (big thingie in front of the whale) is
+  // head drop: frequency (% 2) and force (HEAD_FORCE) control how strong the bow wave (big thingie in front of the whale) is
   if (t.frameCount % 2 === 0) {
-    drop(headX, headY, 4);
+    drop(headX, headY, HEAD_FORCE);
   }
   // create a secondary ripple behind the whale.
   // the index (TAIL_RIPPLE_OFFSET) controls how far back the wave forms; force (1.5) controls its strength
@@ -115,11 +120,11 @@ t.draw(() => {
       next[i] = ((cur[i - 1] + cur[i + 1] + cur[i - cols] + cur[i + cols]) * 0.5 - prev[i]) * DAMP;
     }
   }
-  // gravity (0.01) pulls ripples slightly downward(?) basically feels like dissolving in each frame. increase for a rain on water feeling
+  // gravity (GRAVITY) pulls ripples slightly downward(?) basically feels like dissolving in each frame. increase for a rain on water feeling
   for (let y = rows - 2; y >= 1; y--) {
     const yo = y * cols;
     for (let x = 1; x < cols - 1; x++) {
-      next[yo + x] += next[(y - 1) * cols + x] * 0.01;
+      next[yo + x] += next[(y - 1) * cols + x] * GRAVITY;
     }
   }
   prev = cur;
@@ -165,11 +170,8 @@ t.draw(() => {
 
   // WHALE
   const artCols = whaleData.cols;
-  // spacing: distance between trail samples per art column.
-  // higher gives creature more stretched/spread body, lower = compact
-  const spacing = 1.8;
   for (let col = 0; col < artCols.length; col++) {
-    const trailPos = Math.floor(col * spacing);
+    const trailPos = Math.floor(col * SPACING);
     if (trailPos >= whaleTrail.length) break;
     const pos = whaleTrail[trailPos];
     // The 0.7 controls how much the whale's tail dims. 0-1: no fade -> tail dark
