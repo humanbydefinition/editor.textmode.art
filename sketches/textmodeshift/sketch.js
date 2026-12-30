@@ -1,5 +1,5 @@
-const FONT_SIZE = 16;
-const RECTANGLE_COUNT = 32;
+const FONT_SIZE = 16; // @select 8, 16, 32 group="grid"
+const RECTANGLE_COUNT = 32; // @slider 4..64 step=1 group="layout"
 const PALETTE = [
 	'#000000', '#181818', '#282828', '#383838',
 	'#474747', '#565656', '#646464', '#717171',
@@ -44,6 +44,7 @@ uniform sampler2D u_previousCharacter, u_previousPrimaryColor, u_previousSeconda
 layout(location = 0) out vec4 o_character;
 layout(location = 1) out vec4 o_primaryColor;
 layout(location = 2) out vec4 o_secondaryColor;
+const float STALL_CHANCE = 0.15; // @slider 0..0.9 step=0.01 commit=release group="motion"
 const ivec2 DIRECTIONS[8] = ivec2[8](
 	ivec2(-1, 1), ivec2(0, 1), ivec2(1, 1), ivec2(-1, 0),
 	ivec2(1, 0), ivec2(-1, -1), ivec2(0, -1), ivec2(1, -1)
@@ -69,7 +70,7 @@ void main() {
 		if (inside(vec2(cell), u_rects[i])) rule = u_rules[i];
 	}
 	bool pinned = cell.x == 0 || cell.y == 0 || cell.x == size.x - 1 || cell.y == size.y - 1;
-	ivec2 movement = random(vec2(cell)) < 0.15 ? ivec2(0) : DIRECTIONS[rule];
+	ivec2 movement = random(vec2(cell)) < STALL_CHANCE ? ivec2(0) : DIRECTIONS[rule];
 	ivec2 source = pinned ? cell : clamp(cell - movement, ivec2(0), size - 1);
 	o_character = sampleState(u_previousCharacter, u_seedCharacter, source, pinned);
 	o_primaryColor = sampleState(u_previousPrimaryColor, u_seedPrimaryColor, source, pinned);

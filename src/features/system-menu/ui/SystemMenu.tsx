@@ -85,7 +85,7 @@ export function SystemMenu({
 			<FloatingActionButton
 				onClick={onMakeRandomChange}
 				onMouseDown={(event) => event.preventDefault()}
-				className="fixed top-2 right-[4.5rem] z-50 pointer-events-auto"
+				className="pointer-events-auto"
 				aria-label="Make random change"
 				tooltip="make random change"
 			>
@@ -94,7 +94,7 @@ export function SystemMenu({
 
 			<FloatingActionButton
 				onClick={handleRandomize}
-				className="fixed top-2 right-[2.5rem] z-50 pointer-events-auto"
+				className="pointer-events-auto"
 				aria-label="Load random sketch"
 				tooltip="load random sketch"
 			>
@@ -105,7 +105,7 @@ export function SystemMenu({
 				<TooltipTrigger asChild>
 					<DialogTrigger asChild>
 						<button
-							className={`${floatingIconButtonVariants()} fixed top-2 right-2 z-50 pointer-events-auto`}
+							className={`${floatingIconButtonVariants()} pointer-events-auto`}
 							aria-label="System Menu"
 						>
 							<Menu className="w-[14px] h-[14px]" />

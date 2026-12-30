@@ -6,6 +6,7 @@ export interface ShareManagerDependencies {
 	setSharePayload: (payload: SharePayload | null) => void;
 	setShareConsented: (consented: boolean) => void;
 	setSharePromptOpen: (open: boolean) => void;
+	setShareViewOnly?: (viewOnly: boolean) => void;
 	setEditorReadOnly: (readOnly: boolean) => void;
 	applyPayload: (payload: SharePayload) => void;
 	focusEditor: () => void;
@@ -50,12 +51,14 @@ export class ShareManager {
 	unlockOnly(): void {
 		const payload = this.deps.getShare().payload;
 		if (!payload) return;
+		this.deps.setShareViewOnly?.(true);
 		this.deps.setSharePromptOpen(false);
 		this.deps.setEditorReadOnly(true);
 		this.deps.applyPayload(payload);
 	}
 
 	keepLocked(): void {
+		this.deps.setShareViewOnly?.(false);
 		this.deps.setSharePromptOpen(false);
 	}
 

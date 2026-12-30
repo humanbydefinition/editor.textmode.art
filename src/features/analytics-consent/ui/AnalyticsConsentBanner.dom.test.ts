@@ -103,15 +103,17 @@ describe('AnalyticsConsentBanner', () => {
 		expect(localStorage.getItem('textmode_welcome_dismissed')).toBeNull();
 	});
 
-	it('still dismisses the welcome dialog when clicking its backdrop', () => {
+	it('still dismisses the welcome dialog when clicking its backdrop', async () => {
 		vi.useFakeTimers();
 		const { container } = renderBanner(true);
 		act(() => vi.advanceTimersByTime(1));
 		const overlay = container.querySelector('[data-slot="dialog-overlay"]')!;
 
-		act(() => {
+		await act(async () => {
 			overlay.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+			overlay.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
 			overlay.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+			vi.advanceTimersByTime(1);
 		});
 
 		expect(localStorage.getItem('textmode_welcome_dismissed')).not.toBeNull();

@@ -90,15 +90,33 @@ describe('SketchMetaCard', () => {
 		const { container: container2 } = renderCard(falseSketch);
 		expect(container2.textContent?.toLowerCase()).not.toContain('audio-reactive');
 	});
+
+	it('renders the modified badge with icon and label only when modified is true', () => {
+		const sketch = makeGallerySketch({
+			title: 'Example Sketch',
+		});
+
+		const { container: unmodified } = renderCard(sketch);
+		expect(unmodified.textContent?.toLowerCase()).not.toContain('modified');
+
+		const { container: modified } = renderCard(sketch, { modified: true });
+		const badges = Array.from(modified.querySelectorAll('span'));
+		const modifiedBadge = badges.find((span) => span.textContent?.toLowerCase().includes('modified'));
+		expect(modifiedBadge).not.toBeUndefined();
+		expect(modifiedBadge?.querySelector('svg')).not.toBeNull();
+	});
 });
 
-function renderCard(sketch: Parameters<typeof SketchMetaCard>[0]['sketch']): { container: HTMLDivElement } {
+function renderCard(
+	sketch: Parameters<typeof SketchMetaCard>[0]['sketch'],
+	props?: Partial<Omit<Parameters<typeof SketchMetaCard>[0], 'sketch'>>
+): { container: HTMLDivElement } {
 	const container = document.createElement('div');
 	document.body.append(container);
 	const root = createRoot(container);
 	mountedRoots.push({ container, root });
 
-	act(() => root.render(createElement(SketchMetaCard, { sketch })));
+	act(() => root.render(createElement(SketchMetaCard, { sketch, ...props })));
 
 	return { container };
 }

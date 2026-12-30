@@ -6,16 +6,18 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 interface FloatingActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 	tooltip: string;
 	tone?: 'default' | 'warning';
+	active?: boolean;
 }
 
 export const FloatingActionButton = forwardRef<HTMLButtonElement, FloatingActionButtonProps>(
-	({ children, className, tone, tooltip, type = 'button', ...buttonProps }, ref) => (
+	({ active, children, className, tone, tooltip, type = 'button', ...buttonProps }, ref) => (
 		<Tooltip>
 			<TooltipTrigger asChild>
 				<button
 					ref={ref}
 					type={type}
-					className={cn(floatingIconButtonVariants({ tone }), className)}
+					data-active={active ? 'true' : undefined}
+					className={cn(floatingIconButtonVariants({ tone, active }), className)}
 					{...buttonProps}
 				>
 					{children}
